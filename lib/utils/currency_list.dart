@@ -1,0 +1,16 @@
+List<String> currencyNames = [
+  'United States Dollar',
+  'Euro',
+  'British Pound Sterling',
+  'Japanese Yen',
+  'Australian Dollar',
+  'Canadian Dollar',
+  'Swiss Franc',
+  'Chinese Yuan Renminbi',
+  'Swedish Krona',
+  'New Zealand Dollar',
+  'South Korean Won',
+  'Singapore Dollar',
+  'Hong Kong Dollar',
+  'Norwegian Krone',
+];
