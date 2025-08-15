@@ -2,14 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:currency_converter_v2/utils/colors.dart';
 
 class MultiModeConverter extends StatefulWidget {
-  const MultiModeConverter({
-    super.key,
-    required this.isDark,
-    required this.primaryColor,
-  });
-
-  final bool isDark;
-  final Color primaryColor;
+  const MultiModeConverter({super.key});
 
   @override
   State<MultiModeConverter> createState() => _MultiModeConverterState();
@@ -18,21 +11,17 @@ class MultiModeConverter extends StatefulWidget {
 class _MultiModeConverterState extends State<MultiModeConverter> {
   @override
   Widget build(BuildContext context) {
-    final bool isDark = widget.isDark;
-    final Color primaryColor = widget.primaryColor;
-    return Container(
-      child: Column(
-        children: [
-          Text(
-            'Multi Mode Converter',
-            style: TextStyle(
-              fontSize: 24,
-              color: isDark ? AppColors.whiteText : AppColors.blackText,
-            ),
+    return Column(
+      children: [
+        Text(
+          'Multi Mode Converter',
+          style: TextStyle(
+            fontSize: 24,
+            color: 1 == 1 ? AppColors.whiteText : AppColors.blackText,
           ),
-          // Add more widgets for the single-mode converter
-        ],
-      ),
+        ),
+        // Add more widgets for the single-mode converter
+      ],
     );
   }
 }

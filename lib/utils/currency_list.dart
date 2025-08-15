@@ -1,4 +1,4 @@
-List<String> currencyNames = [
+const List<String> currencyNames = [
   'United States Dollar',
   'Euro',
   'British Pound Sterling',
