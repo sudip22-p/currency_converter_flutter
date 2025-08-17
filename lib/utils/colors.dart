@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const List<Color> primaryColors = [
-    Color(0xFF575AFF),
-    Colors.blue,
-    Colors.red,
-    Colors.green,
-    Colors.orange,
-    Colors.purple,
-    Colors.teal,
-  ];
+  static const Map<String, Color> primaryColors = {
+    'Blue': Color(0xFF575AFF),
+    'Cyan': Color(0xFF00CED1),
+    'Magenta': Color(0xFFFF00FF),
+    'Orange': Color(0xFFFF6B00),
+    'Lime': Color(0xFF32CD32),
+    'Purple': Color(0xFF8A2BE2),
+    'Pink': Color(0xFFFF1493),
+    'Teal': Color(0xFF008080),
+    'Red': Color(0xFFFF0000),
+  };
+
   static const Color blackText = Color(0xFF334155); //#0F172A
   static const Color whiteText = Color(0xFFE4F5F9);
   //for light mode

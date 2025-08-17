@@ -3,15 +3,25 @@ import 'package:currency_converter_v2/utils/colors.dart';
 import 'package:currency_converter_v2/screens/home_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:currency_converter_v2/provider/user_choice_provider.dart';
+import 'package:currency_converter_v2/provider/currency_provider.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:currency_converter_v2/hive/currency_data.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Hive.initFlutter();
+
+  // Register Hive adapters -- serialization between Dart objects and binary data
+  Hive.registerAdapter(CurrencyDataAdapter());
   //intializing provider and loading preferences
   final userChoiceProvider = UserChoiceProvider();
   await userChoiceProvider.initPrefs();
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => userChoiceProvider,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => userChoiceProvider),
+        ChangeNotifierProvider(create: (_) => CurrencyDataProvider()),
+      ],
       child: const MyApp(),
     ),
   );
@@ -30,7 +40,8 @@ class MyApp extends StatelessWidget {
           theme: ThemeData(
             brightness: Brightness.light,
             colorScheme: ColorScheme.light(
-              primary: userChoiceProvider.primaryColor,
+              primary: userChoiceProvider
+                  .primaryColors[userChoiceProvider.primaryColorKey]!,
               onPrimary: AppColors.blackText,
               surface: AppColors.lightBcgFirst,
               secondaryContainer: AppColors.lightBcgSecond,
@@ -42,7 +53,8 @@ class MyApp extends StatelessWidget {
           darkTheme: ThemeData(
             brightness: Brightness.dark,
             colorScheme: ColorScheme.dark(
-              primary: userChoiceProvider.primaryColor,
+              primary: userChoiceProvider
+                  .primaryColors[userChoiceProvider.primaryColorKey]!,
               onPrimary: AppColors.whiteText,
               surface: AppColors.darkBcgSecond,
               secondaryContainer: AppColors.darkBcgFirst,

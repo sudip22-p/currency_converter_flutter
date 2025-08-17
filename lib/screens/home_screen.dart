@@ -25,13 +25,21 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             SizedBox(width: 10.0),
             Icon(
-              Icons.swap_horiz,
-              size: 32.0,
-              color: userChoiceProvider.primaryColor,
+              _selectedIndex == 0
+                  ? Icons.swap_horiz
+                  : _selectedIndex == 1
+                  ? Icons.favorite_border
+                  : Icons.settings,
+              size: 24.0,
+              color: Theme.of(context).colorScheme.primary,
             ),
-            SizedBox(width: 3.0),
+            SizedBox(width: 10.0),
             Text(
-              'Currency converter',
+              _selectedIndex == 0
+                  ? 'Currency converter'
+                  : _selectedIndex == 1
+                  ? 'My Currencies'
+                  : 'Settings',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w500,
@@ -44,26 +52,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         backgroundColor: Theme.of(context).colorScheme.surface,
         actions: [
-          GestureDetector(
-            onTap: () {
-              userChoiceProvider.setDarkMode(!userChoiceProvider.isDark);
-            },
-            child: Container(
-              margin: EdgeInsets.all(8.0),
-              padding: EdgeInsets.all(10.0),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.all(Radius.circular(50.0)),
-                color: Theme.of(context).colorScheme.tertiary,
-              ),
-              child: Icon(
-                !userChoiceProvider.isDark
-                    ? Icons.dark_mode_outlined
-                    : Icons.wb_sunny_outlined,
-                size: 15.0,
-                color: Theme.of(context).colorScheme.onTertiary,
-              ),
-            ),
-          ),
+          _selectedIndex == 0
+              ? HomePageAction(userChoiceProvider: userChoiceProvider)
+              : const SizedBox.shrink(),
         ],
       ),
       body: Container(
@@ -76,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 : const Color.fromARGB(255, 184, 191, 202),
             width: 0.5,
           ),
-          color: Theme.of(context).colorScheme.surface,
+          color: Theme.of(context).colorScheme.secondaryContainer,
         ),
         child: _selectedIndex == 0
             ? CurrencyConverter(isMultiMode: userChoiceProvider.isMultiMode)
@@ -94,7 +85,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: GNav(
           gap: 6,
-          activeColor: userChoiceProvider.primaryColor,
+          activeColor: Theme.of(context).colorScheme.primary,
+
           iconSize: 24,
           padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           duration: Duration(milliseconds: 300),
@@ -116,6 +108,36 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class HomePageAction extends StatelessWidget {
+  const HomePageAction({super.key, required this.userChoiceProvider});
+
+  final UserChoiceProvider userChoiceProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        userChoiceProvider.setDarkMode(!userChoiceProvider.isDark);
+      },
+      child: Container(
+        margin: EdgeInsets.all(8.0),
+        padding: EdgeInsets.all(10.0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.all(Radius.circular(50.0)),
+          color: Theme.of(context).colorScheme.tertiary,
+        ),
+        child: Icon(
+          !userChoiceProvider.isDark
+              ? Icons.dark_mode_outlined
+              : Icons.wb_sunny_outlined,
+          size: 15.0,
+          color: Theme.of(context).colorScheme.onTertiary,
+        ),
+      ),
+    );
+  }
+}
+
 class CurrencyConverter extends StatelessWidget {
   const CurrencyConverter({super.key, required this.isMultiMode});
   final bool isMultiMode;
@@ -129,6 +151,8 @@ class CurrencyConverter extends StatelessWidget {
         child: Column(
           children: [
             isMultiMode ? MultiModeConverter() : SingleModeConverter(),
+            // SingleModeConverter(),
+            // MultiModeConverter(),
             SizedBox(height: 25.0),
           ],
         ),

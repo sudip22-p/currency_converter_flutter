@@ -4,17 +4,20 @@ import 'package:currency_converter_v2/utils/colors.dart';
 
 class UserChoiceProvider extends ChangeNotifier {
   bool _isDark = false;
-  int _primaryColorIndex = 0;
+  String _primaryColorKey = 'Blue';
   bool _isMultiMode = false;
   String _primaryCurrency = 'United States Dollar';
+  final String _defaultBaseCurrency = 'United States Dollar';
   late SharedPreferences _prefs;
   bool _prefsInitialized = false;
 
   bool get prefsInitialized => _prefsInitialized;
   bool get isDark => _isDark;
-  Color get primaryColor => AppColors.primaryColors[_primaryColorIndex];
   bool get isMultiMode => _isMultiMode;
   String get primaryCurrency => _primaryCurrency;
+  String get defaultBaseCurrency => _defaultBaseCurrency;
+  String get primaryColorKey => _primaryColorKey;
+  Map<String, Color> get primaryColors => AppColors.primaryColors;
 
   void setDarkMode(bool value) {
     _isDark = value;
@@ -22,9 +25,9 @@ class UserChoiceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updatePrimaryColor(Color color) {
-    _primaryColorIndex = AppColors.primaryColors.indexOf(color);
-    savePreferences('primaryColorIndex', _primaryColorIndex);
+  void updatePrimaryColor(String colorKey) {
+    _primaryColorKey = colorKey;
+    savePreferences('primaryColorKey', _primaryColorKey);
     notifyListeners();
   }
 
@@ -43,7 +46,7 @@ class UserChoiceProvider extends ChangeNotifier {
   Future<void> initPrefs() async {
     _prefs = await SharedPreferences.getInstance();
     _isDark = _prefs.getBool('isDark') ?? false;
-    _primaryColorIndex = _prefs.getInt('primaryColorIndex') ?? 0;
+    _primaryColorKey = _prefs.getString('primaryColorKey') ?? 'Blue';
     _isMultiMode = _prefs.getBool('isMultiMode') ?? false;
     _primaryCurrency =
         _prefs.getString('primaryCurrency') ?? 'United States Dollar';
