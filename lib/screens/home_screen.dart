@@ -93,7 +93,10 @@ class _HomeScreenState extends State<HomeScreen> {
           color: Theme.of(context).colorScheme.onPrimary,
           tabs: [
             GButton(icon: Icons.home_outlined, text: 'Home'),
-            GButton(icon: Icons.attach_money_outlined, text: 'My Currencies'),
+            GButton(
+              icon: Icons.favorite_outline_outlined,
+              text: 'My Currencies',
+            ),
             GButton(icon: Icons.settings_outlined, text: 'Settings'),
           ],
           selectedIndex: _selectedIndex,

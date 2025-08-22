@@ -6,8 +6,8 @@ class UserChoiceProvider extends ChangeNotifier {
   bool _isDark = false;
   String _primaryColorKey = 'Blue';
   bool _isMultiMode = false;
-  String _primaryCurrency = 'United States Dollar';
-  final String _defaultBaseCurrency = 'United States Dollar';
+  String _primaryCurrency = 'USD';
+  final String _defaultBaseCurrency = 'USD';
   late SharedPreferences _prefs;
   bool _prefsInitialized = false;
 
@@ -48,8 +48,7 @@ class UserChoiceProvider extends ChangeNotifier {
     _isDark = _prefs.getBool('isDark') ?? false;
     _primaryColorKey = _prefs.getString('primaryColorKey') ?? 'Blue';
     _isMultiMode = _prefs.getBool('isMultiMode') ?? false;
-    _primaryCurrency =
-        _prefs.getString('primaryCurrency') ?? 'United States Dollar';
+    _primaryCurrency = _prefs.getString('primaryCurrency') ?? 'USD';
     _prefsInitialized = true;
     notifyListeners();
   }
@@ -62,5 +61,16 @@ class UserChoiceProvider extends ChangeNotifier {
     } else if (value is String) {
       await _prefs.setString(key, value);
     }
+  }
+
+  // Get currency name for display
+  String getCurrencyDisplayName(List<dynamic> countries) {
+    if (countries.isEmpty) return _primaryCurrency;
+
+    final country = countries.cast().firstWhere(
+      (c) => c.currencyCode == _primaryCurrency,
+      orElse: () => null,
+    );
+    return country?.currencyName ?? _primaryCurrency;
   }
 }

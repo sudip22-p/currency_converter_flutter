@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:heroicons/heroicons.dart';
 import 'package:provider/provider.dart';
 import 'package:currency_converter_v2/provider/user_choice_provider.dart';
+import 'package:currency_converter_v2/provider/my_currencies_provider.dart';
+import 'package:currency_converter_v2/provider/currency_provider.dart';
+import 'package:currency_converter_v2/hive/currency_data.dart';
 import 'package:currency_converter_v2/widgets/currency_drop_down.dart';
+import 'package:paisa/paisa.dart';
 
 class MultiModeConverter extends StatefulWidget {
   const MultiModeConverter({super.key});
@@ -12,16 +16,157 @@ class MultiModeConverter extends StatefulWidget {
 }
 
 class _MultiModeConverterState extends State<MultiModeConverter> {
-  late String convertFrom = '';
+  String convertFrom = '';
+  bool isConverting = false;
+  bool isResultAvailable = false;
+  double amount = 0.0;
+  String amountSymbol = '';
+  List<ConversionResult> conversionResults = [];
+
   @override
   void initState() {
     super.initState();
     final userChoiceProvider = context.read<UserChoiceProvider>();
     convertFrom = userChoiceProvider.primaryCurrency;
+
+    // Initialize with primary currency symbol
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final currencyProvider = context.read<CurrencyProvider>();
+      if (currencyProvider.countries.isNotEmpty) {
+        setState(() {
+          amountSymbol = currencyProvider.getCurrencySymbol(convertFrom);
+        });
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    return Consumer2<MyCurrenciesProvider, CurrencyProvider>(
+      builder: (context, myCurrenciesProvider, currencyProvider, child) {
+        // Check if we have saved currencies
+        if (!myCurrenciesProvider.isInitialized) {
+          return _buildLoadingState();
+        }
+
+        if (myCurrenciesProvider.myCurrencies.isEmpty) {
+          return _buildEmptyState();
+        }
+
+        return _buildConverterInterface(myCurrenciesProvider, currencyProvider);
+      },
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 20.0, vertical: 50.0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.all(Radius.circular(10.0)),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.onPrimary,
+            blurRadius: 1.0,
+            offset: Offset(0, 0.1),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.all(40.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          SizedBox(height: 20),
+          Text(
+            "Loading Your Currencies...",
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 20.0, vertical: 50.0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.all(Radius.circular(10.0)),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.onPrimary,
+            blurRadius: 1.0,
+            offset: Offset(0, 0.1),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.all(40.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.currency_exchange_outlined,
+            size: 80,
+            color: Theme.of(context).colorScheme.primary.withAlpha(100),
+          ),
+          SizedBox(height: 20),
+          Text(
+            "No Currencies Added",
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
+          ),
+          SizedBox(height: 12),
+          Text(
+            "Add currencies in \"My Currencies\" to use multi-mode conversion",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              color: Theme.of(context).colorScheme.onPrimary.withAlpha(180),
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+          SizedBox(height: 30),
+          ElevatedButton.icon(
+            onPressed: () {
+              // Navigate to My Currencies tab (index 1)
+              // You might need to implement this navigation based on your app structure
+            },
+            icon: Icon(Icons.add, color: Colors.white),
+            label: Text(
+              "Add Currencies",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10.0),
+              ),
+              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConverterInterface(
+    MyCurrenciesProvider myCurrenciesProvider,
+    CurrencyProvider currencyProvider,
+  ) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 20.0, vertical: 50.0),
       decoration: BoxDecoration(
@@ -56,15 +201,24 @@ class _MultiModeConverterState extends State<MultiModeConverter> {
             ),
           ),
           SizedBox(height: 20.0),
+
+          // From Currency Selection
           DropDownCurrency(
-            defaultValue: convertFrom,
+            countries: currencyProvider.countries,
+            selectedCurrencyCode: convertFrom,
             label: "From",
             onChanged: (newValue) {
               setState(() {
                 convertFrom = newValue;
+                isResultAvailable = false;
+                amountSymbol = currencyProvider.getCurrencySymbol(convertFrom);
               });
             },
           ),
+
+          SizedBox(height: 15.0),
+
+          // Amount Input
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -92,7 +246,12 @@ class _MultiModeConverterState extends State<MultiModeConverter> {
                   ],
                 ),
                 child: TextField(
-                  // controller: TextEditingController(text: "0.00"),
+                  onChanged: (value) {
+                    setState(() {
+                      amount = double.tryParse(value) ?? 0.0;
+                      isResultAvailable = false;
+                    });
+                  },
                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     hintText: "0.00",
@@ -101,7 +260,7 @@ class _MultiModeConverterState extends State<MultiModeConverter> {
                       fontWeight: FontWeight.w400,
                       color: Theme.of(
                         context,
-                      ).colorScheme.onPrimary.withOpacity(0.7),
+                      ).colorScheme.onPrimary.withAlpha(178),
                     ),
                     filled: true,
                     isDense: true,
@@ -112,7 +271,9 @@ class _MultiModeConverterState extends State<MultiModeConverter> {
                     suffixIcon: Padding(
                       padding: EdgeInsets.only(right: 12),
                       child: Text(
-                        "\$",
+                        amountSymbol.isEmpty
+                            ? currencyProvider.getCurrencySymbol(convertFrom)
+                            : amountSymbol,
                         style: TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w500,
@@ -130,11 +291,18 @@ class _MultiModeConverterState extends State<MultiModeConverter> {
               SizedBox(height: 8.0),
             ],
           ),
-          //swap icon here
+
+          SizedBox(height: 10.0),
+
+          // Convert Button
           ElevatedButton(
-            onPressed: () {},
+            onPressed: isConverting
+                ? null
+                : () => _performMultiConversion(myCurrenciesProvider),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
+              backgroundColor: isConverting
+                  ? Theme.of(context).colorScheme.primary.withAlpha(180)
+                  : Theme.of(context).colorScheme.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10.0),
               ),
@@ -145,16 +313,26 @@ class _MultiModeConverterState extends State<MultiModeConverter> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  HeroIcon(
-                    HeroIcons.calculator,
-                    style: HeroIconStyle
-                        .outline, // Outlined icons are used by default.
-                    color: Colors.white,
-                    size: 18,
-                  ),
+                  isConverting
+                      ? SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 1.5,
+                          ),
+                        )
+                      : const HeroIcon(
+                          HeroIcons.calculator,
+                          style: HeroIconStyle.outline,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                   const SizedBox(width: 15.0),
-                  const Text(
-                    "Convert to All Currencies",
+                  Text(
+                    isConverting
+                        ? "Converting to ${myCurrenciesProvider.currencyCount - 1} currencies"
+                        : "Convert to All Currencies",
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -164,6 +342,302 @@ class _MultiModeConverterState extends State<MultiModeConverter> {
                 ],
               ),
             ),
+          ),
+
+          // Results Section
+          if (isResultAvailable && conversionResults.isNotEmpty)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 20.0),
+                Text(
+                  "Conversion Results (${conversionResults.length} currencies)",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w400,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  ),
+                ),
+                ...conversionResults
+                    .map(
+                      (result) => ConvertedCurrency(
+                        currencyData: result.currency,
+                        convertedAmount: result.convertedAmount,
+                        rate: result.rate,
+                        fromCurrency: convertFrom,
+                      ),
+                    )
+                    .toList(),
+                Center(
+                  child: Text(
+                    "Last updated: Just now",
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onPrimary.withAlpha(180),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _performMultiConversion(
+    MyCurrenciesProvider myCurrenciesProvider,
+  ) async {
+    if (convertFrom.isEmpty) {
+      _showSnackBar("Please select the base currency", isError: true);
+      return;
+    }
+    if (amount <= 0) {
+      _showSnackBar("Please enter a valid amount", isError: true);
+      return;
+    }
+
+    if (myCurrenciesProvider.myCurrencies.length <= 1) {
+      _showSnackBar(
+        "Add more currencies to use multi-mode conversion",
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() {
+      isConverting = true;
+      isResultAvailable = false;
+      conversionResults.clear();
+    });
+
+    try {
+      // Get currencies to convert to (exclude the 'from' currency)
+      final targetCurrencies = myCurrenciesProvider.myCurrencies
+          .where((currency) => currency.currencyCode != convertFrom)
+          .toList();
+
+      // Perform conversions
+      for (final targetCurrency in targetCurrencies) {
+        try {
+          final result = await CurrencyConvertor.convertFromString(
+            from: convertFrom,
+            to: targetCurrency.currencyCode,
+            amount: amount,
+          );
+
+          final conversionResult = ConversionResult(
+            currency: targetCurrency,
+            convertedAmount: result.convertedAmount,
+            rate: result.convertedAmount / amount,
+          );
+
+          conversionResults.add(conversionResult);
+        } catch (e) {
+          // Add failed conversion with error indicator
+          final conversionResult = ConversionResult(
+            currency: targetCurrency,
+            convertedAmount: 0.0,
+            rate: 0.0,
+            hasError: true,
+          );
+          conversionResults.add(conversionResult);
+        }
+      }
+
+      setState(() {
+        isConverting = false;
+        isResultAvailable = true;
+      });
+
+      if (conversionResults.every((r) => r.hasError)) {
+        _showSnackBar(
+          "Failed to convert to any currencies. Please check your internet connection.",
+          isError: true,
+        );
+      }
+    } catch (e) {
+      setState(() {
+        isConverting = false;
+        isResultAvailable = false;
+      });
+      _showSnackBar("Conversion failed: $e", isError: true);
+    }
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+        ),
+        backgroundColor: isError
+            ? Theme.of(context).colorScheme.error
+            : Colors.green,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+}
+
+// Data class for conversion results
+class ConversionResult {
+  final CurrencyData currency;
+  final double convertedAmount;
+  final double rate;
+  final bool hasError;
+
+  ConversionResult({
+    required this.currency,
+    required this.convertedAmount,
+    required this.rate,
+    this.hasError = false,
+  });
+}
+
+class ConvertedCurrency extends StatelessWidget {
+  const ConvertedCurrency({
+    super.key,
+    required this.currencyData,
+    required this.convertedAmount,
+    required this.rate,
+    required this.fromCurrency,
+  });
+
+  final CurrencyData currencyData;
+  final double convertedAmount;
+  final double rate;
+  final String fromCurrency;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsetsDirectional.symmetric(vertical: 10),
+      padding: EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(10.0),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.onPrimary.withAlpha(120),
+            blurRadius: 1.0,
+            offset: Offset(0, 0.1),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              // Currency flag or code
+              SizedBox(
+                width: 30,
+                height: 30,
+                child: currencyData.flag.isNotEmpty
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.network(
+                          currencyData.flag,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withAlpha(30),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    currencyData.currencyCode.substring(0, 2),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                        ),
+                      )
+                    : Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withAlpha(30),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Center(
+                          child: Text(
+                            currencyData.currencyCode.substring(0, 2),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+              SizedBox(width: 12.0),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    currencyData.currencyName,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                  ),
+                  Text(
+                    "1 $fromCurrency = ${rate.toStringAsFixed(4)} ${currencyData.currencyCode}",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onPrimary.withAlpha(200),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                "${currencyData.currencySymbol} ${convertedAmount.toStringAsFixed(2)}",
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: convertedAmount > 0
+                      ? (Theme.of(context).brightness == Brightness.dark
+                            ? Color(0xFF4ADE80)
+                            : Color(0xFF16A34A))
+                      : Colors.red,
+                ),
+              ),
+              Text(
+                currencyData.currencyCode,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: Theme.of(context).colorScheme.onPrimary.withAlpha(150),
+                ),
+              ),
+            ],
           ),
         ],
       ),

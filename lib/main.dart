@@ -4,6 +4,7 @@ import 'package:currency_converter_v2/screens/home_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:currency_converter_v2/provider/user_choice_provider.dart';
 import 'package:currency_converter_v2/provider/currency_provider.dart';
+import 'package:currency_converter_v2/provider/my_currencies_provider.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:currency_converter_v2/hive/currency_data.dart';
 
@@ -13,14 +14,25 @@ void main() async {
 
   // Register Hive adapters -- serialization between Dart objects and binary data
   Hive.registerAdapter(CurrencyDataAdapter());
-  //intializing provider and loading preferences
+
+  // loading preferences
   final userChoiceProvider = UserChoiceProvider();
   await userChoiceProvider.initPrefs();
+
+  // Initialize currency provider for data
+  final currencyProvider = CurrencyProvider();
+  currencyProvider.initialize();
+
+  // Initialize my currencies provider
+  final myCurrenciesProvider = MyCurrenciesProvider();
+  await myCurrenciesProvider.initialize();
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => userChoiceProvider),
-        ChangeNotifierProvider(create: (_) => CurrencyDataProvider()),
+        ChangeNotifierProvider(create: (_) => currencyProvider),
+        ChangeNotifierProvider(create: (_) => myCurrenciesProvider),
       ],
       child: const MyApp(),
     ),

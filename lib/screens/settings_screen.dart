@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:currency_converter_v2/provider/user_choice_provider.dart';
+import 'package:currency_converter_v2/provider/currency_provider.dart';
 import 'package:heroicons/heroicons.dart';
-
-import 'package:currency_converter_v2/widgets/currency_drop_down.dart';
 import 'package:flutter_switch/flutter_switch.dart';
+import 'package:currency_converter_v2/widgets/currency_drop_down.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -25,19 +25,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final userChoiceProvider = context.watch<UserChoiceProvider>();
+
     return SingleChildScrollView(
       child: Column(
         children: [
-          SizedBox(height: 12.0),
+          SizedBox(height: 10.0),
           ItemContainer(
             child: Appearance(userChoiceProvider: userChoiceProvider),
           ),
+          SizedBox(height: 8.0),
           ItemContainer(
             child: ColorTheme(userChoiceProvider: userChoiceProvider),
           ),
+          SizedBox(height: 8.0),
           ItemContainer(child: currencyOptions(context, userChoiceProvider)),
+          SizedBox(height: 8.0),
           ItemContainer(child: About()),
+          SizedBox(height: 8.0),
           ItemContainer(child: HelpCenter()),
+          SizedBox(height: 8.0),
           ItemContainer(child: SupportFeedback()),
           SizedBox(height: 20.0),
           Text(
@@ -64,6 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     BuildContext context,
     UserChoiceProvider userChoiceProvider,
   ) {
+    final currencyProvider = context.watch<CurrencyProvider>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -87,8 +94,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
         SizedBox(height: 5.0),
+        // DropDownCurrency(
+        //   defaultValue: selectedPrimaryCurrency,
+        //   label: "Primary Currency",
+        //   onChanged: (newValue) {
+        //     setState(() {
+        //       selectedPrimaryCurrency = newValue;
+        //       userChoiceProvider.setPrimaryCurrency(newValue);
+        //     });
+        //   },
+        // ),
         DropDownCurrency(
-          defaultValue: selectedPrimaryCurrency,
+          countries: currencyProvider.countries,
+          selectedCurrencyCode: selectedPrimaryCurrency,
           label: "Primary Currency",
           onChanged: (newValue) {
             setState(() {
@@ -148,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 163,
                 160,
                 160,
-              ).withOpacity(0.3),
+              ).withAlpha(77),
               //thumb color set it
               toggleColor: Theme.of(context).colorScheme.surface,
             ),
@@ -274,7 +292,7 @@ class IconTextRow extends StatelessWidget {
         final snackBar = SnackBar(
           content: Text(
             'Help, Support & Feedback will be available soon.',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
           ),
           backgroundColor: Theme.of(context).colorScheme.primary,
           duration: Duration(seconds: 1),
@@ -288,7 +306,7 @@ class IconTextRow extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8.0),
           border: Border.all(
-            color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.1),
+            color: Theme.of(context).colorScheme.onPrimary.withAlpha(26),
             width: 0.5,
           ),
         ),
@@ -438,7 +456,7 @@ class ColorTheme extends StatelessWidget {
                     BoxShadow(
                       color: Theme.of(
                         context,
-                      ).colorScheme.onPrimary.withOpacity(0.2),
+                      ).colorScheme.onPrimary.withAlpha(51),
                       blurRadius: 1.0,
                       offset: Offset(0, 0.1),
                     ),
@@ -526,7 +544,7 @@ class Appearance extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  "Choose between light and dark mode",
+                  "Choose between light & dark mode",
                   style: TextStyle(
                     fontSize: 14.0,
                     color: Theme.of(context).colorScheme.onPrimary,
@@ -547,7 +565,7 @@ class Appearance extends StatelessWidget {
                     BoxShadow(
                       color: Theme.of(
                         context,
-                      ).colorScheme.onPrimary.withOpacity(0.2),
+                      ).colorScheme.onPrimary.withAlpha(51),
                       blurRadius: 1.0,
                       offset: Offset(0, 0.1),
                     ),
@@ -596,7 +614,7 @@ class ItemContainer extends StatelessWidget {
         borderRadius: BorderRadius.all(Radius.circular(10.0)),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.5),
+            color: Theme.of(context).colorScheme.onPrimary.withAlpha(128),
             blurRadius: 1.0,
             offset: Offset(0, 0.1),
           ),
