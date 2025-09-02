@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:heroicons/heroicons.dart';
 import 'package:currency_converter_v2/models/country.dart';
+import 'package:currency_converter_v2/provider/my_currencies_provider.dart';
+import 'package:currency_converter_v2/services/offline_conversion_service.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 
 class DropDownCurrency extends StatelessWidget {
@@ -10,11 +12,25 @@ class DropDownCurrency extends StatelessWidget {
     required this.selectedCurrencyCode,
     required this.label,
     required this.onChanged,
+    this.myCurrenciesProvider,
   });
   final List<Country> countries;
   final String selectedCurrencyCode;
   final String label;
   final ValueChanged<String> onChanged;
+  final MyCurrenciesProvider? myCurrenciesProvider;
+
+  // Helper method to check if a currency is available offline
+  bool _isCurrencyAvailableOffline(String currencyCode) {
+    if (myCurrenciesProvider == null) return false;
+
+    final availableCurrencies =
+        OfflineConversionService.getOfflineCapableCurrencies(
+          myCurrenciesProvider!.myCurrencies,
+        );
+
+    return availableCurrencies.any((c) => c.currencyCode == currencyCode);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +61,7 @@ class DropDownCurrency extends StatelessWidget {
           width: double.infinity,
           height: 40.0,
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.secondaryContainer,
+            color: Theme.of(context).colorScheme.secondary,
             borderRadius: BorderRadius.circular(7),
             boxShadow: [
               BoxShadow(
@@ -63,6 +79,7 @@ class DropDownCurrency extends StatelessWidget {
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.5,
+                overflow: TextOverflow.ellipsis,
               ),
               decoration: InputDecoration(
                 hintText: "Select Currency",
@@ -73,7 +90,7 @@ class DropDownCurrency extends StatelessWidget {
                   fontStyle: FontStyle.italic,
                 ),
                 filled: true,
-                fillColor: Theme.of(context).colorScheme.secondaryContainer,
+                fillColor: Theme.of(context).colorScheme.secondary,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(7),
                   borderSide: BorderSide.none,
@@ -213,6 +230,17 @@ class DropDownCurrency extends StatelessWidget {
                           ),
                         ),
                       ),
+                      // Offline availability indicator
+                      if (_isCurrencyAvailableOffline(country.currencyCode))
+                        Container(
+                          margin: EdgeInsets.only(left: 8),
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
                     ],
                   ),
                 );

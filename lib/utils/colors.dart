@@ -17,7 +17,7 @@ class AppColors {
   static const Color whiteText = Color(0xFFE4F5F9);
   //for light mode
   static const Color lightModeIconBcg = Color(0xFFE2E8F0);
-  static const Color lightInputField = Color(0xFF212121);
+  static const Color lightInputField = Color(0xFFF8FAFC);
   static const Color lightBcgFirst = Color(0xFFFFFFFF);
   static const Color lightBcgSecond = Color(0xFFF8FAFC);
   static const Color lightIconColor = Color.fromARGB(255, 167, 185, 209);

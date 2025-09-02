@@ -1,5 +1,6 @@
 import 'package:currency_converter_v2/provider/currency_provider.dart';
 import 'package:currency_converter_v2/provider/user_choice_provider.dart';
+import 'package:currency_converter_v2/provider/my_currencies_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:heroicons/heroicons.dart';
 import 'package:provider/provider.dart';
@@ -89,16 +90,61 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
           return CurrencyLoadingScreen();
         }
 
-        // If no data and not loading, trigger fetch
+        // If no data and not loading, try to use offline data first before fetching
         if (provider.countries.isEmpty && !provider.isLoading) {
+          // Check if we have stored currencies for offline mode
+          final myCurrenciesProvider = Provider.of<MyCurrenciesProvider>(
+            context,
+            listen: false,
+          );
+
+          // Always show a loading screen first
+          bool hasOfflineData = myCurrenciesProvider.myCurrencies.isNotEmpty;
+
+          // Schedule data processing after the loading screen appears
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            provider.fetchCountries();
+            if (!mounted) return;
+
+            if (hasOfflineData) {
+              // Brief intentional delay to show the loading transition before switching to offline mode
+              Future.delayed(Duration(milliseconds: 800), () {
+                if (!mounted) return;
+                // Use a safer approach - don't modify state during build
+                provider.createOfflineCountriesList(
+                  myCurrenciesProvider.myCurrencies,
+                );
+              });
+            } else {
+              provider.fetchCountries();
+            }
           });
-          return CurrencyLoadingScreen();
+
+          // Show loading screen with appropriate message while preparing
+          return CurrencyLoadingScreen(
+            message: hasOfflineData
+                ? "Preparing Offline Mode..."
+                : "Fetching Currency Data...",
+            // Use shorter timeout for offline mode since we know it's going to be ready soon
+            timeout: hasOfflineData
+                ? Duration(seconds: 5)
+                : Duration(seconds: 10),
+          );
         }
 
         // Show error screen if there's an error and no data
         if (provider.error != null && provider.countries.isEmpty) {
+          final myCurrenciesProvider = Provider.of<MyCurrenciesProvider>(
+            context,
+            listen: false,
+          );
+
+          final bool isOfflineError =
+              provider.error != null &&
+              (provider.error!.contains(
+                    "No currencies with valid exchange rates",
+                  ) ||
+                  provider.error!.contains("Using offline data"));
+
           return Container(
             margin: EdgeInsets.symmetric(horizontal: 20.0, vertical: 50.0),
             decoration: BoxDecoration(
@@ -117,13 +163,15 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.error_outline,
+                  isOfflineError ? Icons.wifi_off : Icons.error_outline,
                   size: 60,
                   color: Theme.of(context).colorScheme.error,
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 Text(
-                  "Failed to Load Currencies",
+                  isOfflineError
+                      ? "Offline Mode Issue"
+                      : "Failed to Load Currencies",
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
@@ -132,7 +180,9 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                 ),
                 SizedBox(height: 10),
                 Text(
-                  provider.error ?? "Unknown error occurred",
+                  isOfflineError
+                      ? "You appear to be offline and no currencies with valid exchange rates were found. Please add currencies in 'My Currencies' when online."
+                      : (provider.error ?? "Unknown error occurred"),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
@@ -141,11 +191,22 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                     ).colorScheme.onPrimary.withAlpha(180),
                   ),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
+                if (isOfflineError && myCurrenciesProvider.myCurrencies.isEmpty)
+                  Text(
+                    "Navigate to 'My Currencies' tab to add currencies when you're online.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontStyle: FontStyle.italic,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                const SizedBox(height: 20),
                 ElevatedButton.icon(
                   onPressed: () => provider.fetchCountries(),
                   icon: Icon(Icons.refresh),
-                  label: Text("Retry"),
+                  label: Text("Try Again"),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
@@ -182,21 +243,23 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
           Text(
             "Convert Currency",
             style: TextStyle(
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: FontWeight.w400,
               color: Theme.of(context).colorScheme.onPrimary,
             ),
+            overflow: TextOverflow.ellipsis,
           ),
-          SizedBox(height: 8.0),
+          const SizedBox(height: 5.0),
           Text(
             "Get real-time exchange rates",
             style: TextStyle(
-              fontSize: 16,
+              fontSize: 15,
               color: Theme.of(context).colorScheme.onPrimary,
               fontWeight: FontWeight.w400,
             ),
+            textAlign: TextAlign.center,
           ),
-          SizedBox(height: 20.0),
+          const SizedBox(height: 22.0),
 
           // "From" Currency Dropdown
           Consumer<CurrencyProvider>(
@@ -216,9 +279,18 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
               }
 
               return DropDownCurrency(
-                countries: provider.countries,
+                countries: provider.getAvailableCountries(
+                  myCurrenciesProvider: Provider.of<MyCurrenciesProvider>(
+                    context,
+                    listen: false,
+                  ),
+                ),
                 selectedCurrencyCode: convertFrom,
                 label: "From",
+                myCurrenciesProvider: Provider.of<MyCurrenciesProvider>(
+                  context,
+                  listen: false,
+                ),
                 onChanged: (value) {
                   setState(() {
                     convertFrom = value;
@@ -229,6 +301,40 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
               );
             },
           ),
+          // Offline availability legend
+          Consumer<MyCurrenciesProvider>(
+            builder: (context, myCurrenciesProvider, child) {
+              if (myCurrenciesProvider.myCurrencies.isNotEmpty) {
+                return Padding(
+                  padding: EdgeInsets.only(top: 4.0),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Colors.green,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Available offline",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimary.withAlpha(180),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+          const SizedBox(height: 22.0),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -240,7 +346,7 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                   color: Theme.of(context).colorScheme.onPrimary,
                 ),
               ),
-              SizedBox(height: 8.0),
+              const SizedBox(height: 7.0),
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(horizontal: 15.0, vertical: 3.0),
@@ -297,7 +403,7 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                   ),
                 ),
               ),
-              SizedBox(height: 8.0),
+              const SizedBox(height: 12.0),
             ],
           ),
           //swap icon here
@@ -331,7 +437,7 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
               }
             },
           ),
-
+          const SizedBox(height: 12.0),
           // "To" Currency Dropdown
           Consumer<CurrencyProvider>(
             builder: (context, provider, child) {
@@ -345,9 +451,18 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
               }
 
               return DropDownCurrency(
-                countries: provider.countries,
+                countries: provider.getAvailableCountries(
+                  myCurrenciesProvider: Provider.of<MyCurrenciesProvider>(
+                    context,
+                    listen: false,
+                  ),
+                ),
                 selectedCurrencyCode: convertTo,
                 label: "To",
+                myCurrenciesProvider: Provider.of<MyCurrenciesProvider>(
+                  context,
+                  listen: false,
+                ),
                 onChanged: (value) {
                   setState(() {
                     convertTo = value;
@@ -357,6 +472,7 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
               );
             },
           ),
+          const SizedBox(height: 20.0),
           ElevatedButton(
             onPressed: () async {
               final provider = Provider.of<CurrencyProvider>(
@@ -419,7 +535,16 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
               });
 
               // Call the conversion method from provider
-              await provider.convert(convertFrom, convertTo, amount);
+              final myCurrenciesProvider = Provider.of<MyCurrenciesProvider>(
+                context,
+                listen: false,
+              );
+              await provider.convert(
+                convertFrom,
+                convertTo,
+                amount,
+                myCurrenciesProvider: myCurrenciesProvider,
+              );
 
               setState(() {
                 isConverting = false;
@@ -441,7 +566,7 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   isConverting
-                      ? SizedBox(
+                      ? const SizedBox(
                           height: 18,
                           width: 18,
                           child: CircularProgressIndicator(
@@ -456,29 +581,33 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                           color: Colors.white,
                           size: 18,
                         ),
-                  const SizedBox(width: 15.0),
-                  isConverting
-                      ? const Text(
-                          // "Convert to All Currencies",
-                          "Converting...",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                  const SizedBox(width: 12.0),
+                  Flexible(
+                    child: isConverting
+                        ? const Text(
+                            "Converting...",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          )
+                        : const Text(
+                            "Convert ",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        )
-                      : const Text(
-                          "Convert ",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                  ),
                 ],
               ),
             ),
           ),
+          SizedBox(height: 5.0),
           // Results Section
           Consumer<CurrencyProvider>(
             builder: (context, provider, child) {
@@ -511,35 +640,44 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                           color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
-                      SizedBox(height: 8.0),
+                      const SizedBox(height: 5.0),
                       Text(
-                        "${provider.convertedAmount!.toStringAsFixed(2)} $convertTo",
+                        "${provider.getCurrencySymbol(convertTo)} ${provider.convertedAmount!.toStringAsFixed(2)}",
                         style: TextStyle(
-                          fontSize: 36,
+                          fontSize: 32,
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).brightness == Brightness.dark
                               ? Color(0xFF4ADE80)
                               : Color(0xFF16A34A),
                         ),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(height: 12.0),
+                      const SizedBox(height: 12.0),
                       Text(
                         "1 $convertFrom = ${(provider.convertedAmount! / amount).toStringAsFixed(4)} $convertTo",
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 14,
                           fontWeight: FontWeight.w400,
                           color: Theme.of(context).colorScheme.onPrimary,
                         ),
+                        textAlign: TextAlign.center,
                       ),
-                      SizedBox(height: 3.0),
+                      const SizedBox(height: 3.0),
                       Text(
-                        "Last updated: Just now",
+                        provider.error != null &&
+                                provider.error!.contains("Offline conversion")
+                            ? "Offline mode (using saved rates)"
+                            : "Last updated: Just now",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onPrimary.withAlpha(180),
+                          color:
+                              provider.error != null &&
+                                  provider.error!.contains("Offline conversion")
+                              ? Colors.orange
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.onPrimary.withAlpha(180),
                         ),
                       ),
                     ],
@@ -571,17 +709,23 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                           color: Theme.of(context).colorScheme.onError,
                         ),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       ElevatedButton(
                         onPressed: () async {
                           setState(() {
                             isConverting = true;
                             isResultAvailable = false;
                           });
+                          final myCurrenciesProvider =
+                              Provider.of<MyCurrenciesProvider>(
+                                context,
+                                listen: false,
+                              );
                           await provider.convert(
                             convertFrom,
                             convertTo,
                             amount,
+                            myCurrenciesProvider: myCurrenciesProvider,
                           );
                           setState(() {
                             isConverting = false;
@@ -594,7 +738,7 @@ class _SingleModeConverterState extends State<SingleModeConverter> {
                   ),
                 );
               } else {
-                return SizedBox.shrink();
+                return const SizedBox.shrink();
               }
             },
           ),

@@ -83,27 +83,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               size: 18,
             ),
             SizedBox(width: 8.0),
-            Text(
-              "Currency Options",
-              style: TextStyle(
-                fontSize: 18.0,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onPrimary,
+            Flexible(
+              child: Text(
+                "Currency Options",
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
         ),
         SizedBox(height: 5.0),
-        // DropDownCurrency(
-        //   defaultValue: selectedPrimaryCurrency,
-        //   label: "Primary Currency",
-        //   onChanged: (newValue) {
-        //     setState(() {
-        //       selectedPrimaryCurrency = newValue;
-        //       userChoiceProvider.setPrimaryCurrency(newValue);
-        //     });
-        //   },
-        // ),
         DropDownCurrency(
           countries: currencyProvider.countries,
           selectedCurrencyCode: selectedPrimaryCurrency,
@@ -125,8 +118,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Divider(
           color: Theme.of(context).colorScheme.onPrimary,
           thickness: 0.5,
-          height: 30,
+          height: 10,
         ),
+        SizedBox(height: 20.0),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -153,7 +147,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
             ),
-            //wanna add toogle button to change the mode
             FlutterSwitch(
               width: 55,
               height: 30,
@@ -167,7 +160,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 160,
                 160,
               ).withAlpha(77),
-              //thumb color set it
               toggleColor: Theme.of(context).colorScheme.surface,
             ),
           ],
@@ -195,12 +187,15 @@ class SupportFeedback extends StatelessWidget {
               size: 18,
             ),
             SizedBox(width: 8.0),
-            Text(
-              "Support & Feedback",
-              style: TextStyle(
-                fontSize: 18.0,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onPrimary,
+            Flexible(
+              child: Text(
+                "Support & Feedback",
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
@@ -240,12 +235,15 @@ class HelpCenter extends StatelessWidget {
           children: [
             Icon(Icons.help_outline, color: Colors.blue, size: 18.0),
             SizedBox(width: 8.0),
-            Text(
-              "Help Center",
-              style: TextStyle(
-                fontSize: 18.0,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onPrimary,
+            Flexible(
+              child: Text(
+                "Help Center",
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
@@ -315,12 +313,15 @@ class IconTextRow extends StatelessWidget {
           children: [
             Icon(icon, color: color, size: 18.0),
             SizedBox(width: 8.0),
-            Text(
-              text,
-              style: TextStyle(
-                fontSize: 16.0,
-                fontWeight: FontWeight.w500,
-                color: Theme.of(context).colorScheme.onPrimary,
+            Flexible(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -342,12 +343,15 @@ class About extends StatelessWidget {
           children: [
             Icon(Icons.info_outline, color: Colors.purple, size: 18.0),
             SizedBox(width: 8.0),
-            Text(
-              "About",
-              style: TextStyle(
-                fontSize: 18.0,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onPrimary,
+            Flexible(
+              child: Text(
+                "About",
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
@@ -371,6 +375,7 @@ class About extends StatelessWidget {
           ),
         ),
         SizedBox(height: 5.0),
+
         Divider(color: Theme.of(context).colorScheme.onPrimary, thickness: 0.5),
         SizedBox(height: 5.0),
         Text(
@@ -437,6 +442,7 @@ class ColorTheme extends StatelessWidget {
         SizedBox(height: 10.0),
         GridView.count(
           shrinkWrap: true,
+          physics: NeverScrollableScrollPhysics(),
           crossAxisCount: 3,
           childAspectRatio: 3,
           crossAxisSpacing: 15,

@@ -11,6 +11,9 @@ class UserChoiceProvider extends ChangeNotifier {
   late SharedPreferences _prefs;
   bool _prefsInitialized = false;
 
+  // Callback to notify when primary currency changes
+  Function(String)? _onPrimaryCurrencyChanged;
+
   bool get prefsInitialized => _prefsInitialized;
   bool get isDark => _isDark;
   bool get isMultiMode => _isMultiMode;
@@ -18,6 +21,11 @@ class UserChoiceProvider extends ChangeNotifier {
   String get defaultBaseCurrency => _defaultBaseCurrency;
   String get primaryColorKey => _primaryColorKey;
   Map<String, Color> get primaryColors => AppColors.primaryColors;
+
+  // Set callback for primary currency changes
+  void setOnPrimaryCurrencyChanged(Function(String) callback) {
+    _onPrimaryCurrencyChanged = callback;
+  }
 
   void setDarkMode(bool value) {
     _isDark = value;
@@ -34,6 +42,12 @@ class UserChoiceProvider extends ChangeNotifier {
   void setPrimaryCurrency(String currency) {
     _primaryCurrency = currency;
     savePreferences('primaryCurrency', _primaryCurrency);
+    
+    // Notify callback about primary currency change
+    if (_onPrimaryCurrencyChanged != null) {
+      _onPrimaryCurrencyChanged!(currency);
+    }
+    
     notifyListeners();
   }
 

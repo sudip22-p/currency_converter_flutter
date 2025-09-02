@@ -19,13 +19,35 @@ void main() async {
   final userChoiceProvider = UserChoiceProvider();
   await userChoiceProvider.initPrefs();
 
-  // Initialize currency provider for data
-  final currencyProvider = CurrencyProvider();
-  currencyProvider.initialize();
-
-  // Initialize my currencies provider
+  // Initialize my currencies provider first
   final myCurrenciesProvider = MyCurrenciesProvider();
-  await myCurrenciesProvider.initialize();
+  await myCurrenciesProvider.initialize(
+    primaryCurrencyCode: userChoiceProvider.primaryCurrency,
+    // connecting the currency provider after initialization
+    currencyProvider: null,
+  );
+
+  // Initialize currency provider for data with access to saved currencies
+  final currencyProvider = CurrencyProvider();
+  await currencyProvider.initialize(myCurrenciesProvider: myCurrenciesProvider);
+
+  // Now refresh the currency data with complete provider
+  await myCurrenciesProvider.refreshCurrencyData(
+    currencyProvider: currencyProvider,
+  );
+
+  // Set up callback for primary currency changes
+  userChoiceProvider.setOnPrimaryCurrencyChanged((newPrimaryCurrency) async {
+    // Ensure currency provider is initialized before updating primary currency
+    if (!currencyProvider.isInitialized || currencyProvider.countries.isEmpty) {
+      await currencyProvider.initialize();
+    }
+
+    await myCurrenciesProvider.updatePrimaryCurrency(
+      newPrimaryCurrency,
+      currencyProvider: currencyProvider,
+    );
+  });
 
   runApp(
     MultiProvider(

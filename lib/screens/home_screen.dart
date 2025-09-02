@@ -6,6 +6,8 @@ import 'package:currency_converter_v2/screens/my_currencies.dart';
 import 'package:currency_converter_v2/screens/settings_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:currency_converter_v2/provider/user_choice_provider.dart';
+import 'package:currency_converter_v2/provider/currency_provider.dart';
+import 'package:currency_converter_v2/provider/my_currencies_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -34,18 +36,20 @@ class _HomeScreenState extends State<HomeScreen> {
               color: Theme.of(context).colorScheme.primary,
             ),
             SizedBox(width: 10.0),
-            Text(
-              _selectedIndex == 0
-                  ? 'Currency converter'
-                  : _selectedIndex == 1
-                  ? 'My Currencies'
-                  : 'Settings',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.5,
-                color: Theme.of(context).colorScheme.onPrimary,
-                height: 1.4,
+            Flexible(
+              child: Text(
+                _selectedIndex == 0
+                    ? 'Currency converter'
+                    : _selectedIndex == 1
+                    ? 'My Currencies'
+                    : 'Settings',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.5,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  height: 1.4,
+                ),
               ),
             ),
           ],
@@ -53,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Theme.of(context).colorScheme.surface,
         actions: [
           _selectedIndex == 0
-              ? HomePageAction(userChoiceProvider: userChoiceProvider)
+              ? HomePageActions(userChoiceProvider: userChoiceProvider)
               : const SizedBox.shrink(),
         ],
       ),
@@ -111,32 +115,217 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class HomePageAction extends StatelessWidget {
-  const HomePageAction({super.key, required this.userChoiceProvider});
+class HomePageActions extends StatelessWidget {
+  const HomePageActions({super.key, required this.userChoiceProvider});
 
   final UserChoiceProvider userChoiceProvider;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        userChoiceProvider.setDarkMode(!userChoiceProvider.isDark);
-      },
-      child: Container(
-        margin: EdgeInsets.all(8.0),
-        padding: EdgeInsets.all(10.0),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.all(Radius.circular(50.0)),
-          color: Theme.of(context).colorScheme.tertiary,
+    return Row(
+      children: [
+        // WiFi status indicator
+        Consumer<CurrencyProvider>(
+          builder: (context, currencyProvider, _) {
+            final isOffline = currencyProvider.isInOfflineMode();
+            
+            return Tooltip(
+              message: isOffline ? "Offline Mode" : "Online Mode",
+              child: GestureDetector(
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: Row(
+                        children: [
+                          Icon(
+                            isOffline ? Icons.wifi_off : Icons.wifi,
+                            color: isOffline ? Colors.red : Colors.green,
+                          ),
+                          SizedBox(width: 10),
+                          Text(isOffline ? 'Offline Mode' : 'Online Mode'),
+                        ],
+                      ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isOffline
+                              ? 'App is currently in offline mode. You can only convert between currencies you\'ve saved in "My Currencies" using previously stored rates.'
+                              : 'App is currently in online mode. You can convert between any available currencies using real-time rates.',
+                          ),
+                          SizedBox(height: 16),
+                          if (isOffline && currencyProvider.error != null)
+                            Container(
+                              padding: EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'Error details: ${currencyProvider.error}',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          SizedBox(height: 16),
+                          Text(
+                            isOffline
+                              ? 'Tap the refresh button to try reconnecting when internet is available.'
+                              : 'All features are available in online mode.',
+                            style: TextStyle(fontStyle: FontStyle.italic),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text('Close'),
+                        ),
+                        if (isOffline)
+                          ElevatedButton.icon(
+                            icon: Icon(Icons.refresh, size: 16),
+                            label: Text('Try Reconnecting'),
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              // Try to reconnect
+                              currencyProvider.fetchCountries();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Attempting to reconnect...'),
+                                  duration: Duration(seconds: 2),
+                                )
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: EdgeInsets.all(8.0),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(
+                        Icons.wifi,
+                        size: 20.0,
+                        color: isOffline 
+                          ? Theme.of(context).colorScheme.error.withOpacity(0.7)
+                          : Colors.green,
+                      ),
+                      if (isOffline)
+                        Transform.rotate(
+                          angle: -0.785398, // 45 degrees in radians
+                          child: Container(
+                            width: 24.0,
+                            height: 2.0,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.error,
+                              borderRadius: BorderRadius.circular(1.0),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
-        child: Icon(
-          !userChoiceProvider.isDark
-              ? Icons.dark_mode_outlined
-              : Icons.wb_sunny_outlined,
-          size: 15.0,
-          color: Theme.of(context).colorScheme.onTertiary,
+        
+        // Reload button
+        Consumer<CurrencyProvider>(
+          builder: (context, currencyProvider, _) {
+            return GestureDetector(
+              onTap: () async {
+                // Show loading indicator
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Row(
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Text('Reloading currency data...'),
+                      ],
+                    ),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+
+                // Fetch fresh data
+                await currencyProvider.fetchCountries();
+
+                if (context.mounted) {
+                  // Reload my currencies if necessary
+                  final myCurrenciesProvider =
+                      Provider.of<MyCurrenciesProvider>(context, listen: false);
+                  if (myCurrenciesProvider.myCurrencies.isNotEmpty) {
+                    await myCurrenciesProvider.updateAllRates();
+                  }
+                }
+
+                // Show success message
+                if (currencyProvider.error == null && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Currency data refreshed successfully!'),
+                      backgroundColor: Colors.green,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                } else {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Failed to refresh data: ${currencyProvider.error ?? "Unknown error"}',
+                        ),
+                        backgroundColor: Colors.red,
+                        duration: Duration(seconds: 3),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: Icon(
+                Icons.refresh,
+                size: 21.0,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            );
+          },
         ),
-      ),
+        SizedBox(width: 12.0),
+        // Theme toggle button
+        GestureDetector(
+          onTap: () {
+            userChoiceProvider.setDarkMode(!userChoiceProvider.isDark);
+          },
+          child: Container(
+            margin: EdgeInsets.all(8.0),
+            padding: EdgeInsets.all(10.0),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.all(Radius.circular(50.0)),
+              color: Theme.of(context).colorScheme.tertiary,
+            ),
+            child: Icon(
+              !userChoiceProvider.isDark
+                  ? Icons.dark_mode_outlined
+                  : Icons.wb_sunny_outlined,
+              size: 15.0,
+              color: Theme.of(context).colorScheme.onTertiary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -149,16 +338,26 @@ class CurrencyConverter extends StatelessWidget {
     return Scrollbar(
       thumbVisibility: true,
       thickness: 5,
-      radius: Radius.circular(8),
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            isMultiMode ? MultiModeConverter() : SingleModeConverter(),
-            // SingleModeConverter(),
-            // MultiModeConverter(),
-            SizedBox(height: 25.0),
-          ],
-        ),
+      radius: const Radius.circular(8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight, // at least fill screen height
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min, // shrink to fit when small
+                  children: [
+                    isMultiMode ? MultiModeConverter() : SingleModeConverter(),
+                    const SizedBox(height: 25.0),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

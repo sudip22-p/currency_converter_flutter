@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:currency_converter_v2/provider/my_currencies_provider.dart';
 import 'package:currency_converter_v2/provider/currency_provider.dart';
+import 'package:currency_converter_v2/provider/user_choice_provider.dart';
 import 'package:currency_converter_v2/widgets/currency_drop_down.dart';
 import 'package:currency_converter_v2/hive/currency_data.dart';
 
@@ -33,23 +34,25 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
                       Text(
                         'Add currency for offline and multi currency conversion',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 16,
                           fontWeight: FontWeight.w400,
                           color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
-                      SizedBox(height: 15.0),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            '${myCurrenciesProvider.currencyCount} selected currencies ● Rates vs USD',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w400,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimary.withAlpha(180),
+                          Expanded(
+                            child: Text(
+                              '${myCurrenciesProvider.currencyCount} selected currencies ● Rates vs USD',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimary.withAlpha(180),
+                                overflow: TextOverflow.fade,
+                              ),
                             ),
                           ),
                           if (myCurrenciesProvider.currencyCount > 0)
@@ -59,17 +62,21 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
                                   : () => myCurrenciesProvider.updateAllRates(),
                               icon: myCurrenciesProvider.isLoading
                                   ? SizedBox(
-                                      width: 14,
+                                      width: 1,
                                       height: 14,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Theme.of(context).colorScheme.primary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
                                       ),
                                     )
                                   : Icon(
                                       Icons.refresh,
-                                      size: 16,
-                                      color: Theme.of(context).colorScheme.primary,
+                                      size: 18,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
                                     ),
                               label: Text(
                                 'Update',
@@ -81,8 +88,7 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
                             ),
                         ],
                       ),
-                      SizedBox(height: 10.0),
-                      
+
                       // Show error if any
                       if (myCurrenciesProvider.error != null)
                         Container(
@@ -105,13 +111,16 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
                                 child: Text(
                                   myCurrenciesProvider.error!,
                                   style: TextStyle(
-                                    color: Theme.of(context).colorScheme.onErrorContainer,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onErrorContainer,
                                     fontSize: 14,
                                   ),
                                 ),
                               ),
                               TextButton(
-                                onPressed: () => myCurrenciesProvider.clearError(),
+                                onPressed: () =>
+                                    myCurrenciesProvider.clearError(),
                                 child: Text('Dismiss'),
                               ),
                             ],
@@ -119,22 +128,29 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
                         ),
 
                       // List of added currencies
-                      ...myCurrenciesProvider.myCurrencies.map((currency) =>
-                        AddedCurrency(
-                          currencyData: currency,
-                          onRemove: () => _removeCurrency(currency.currencyCode),
+                      ...myCurrenciesProvider.myCurrencies.map(
+                        (currency) => Consumer<UserChoiceProvider>(
+                          builder: (context, userChoiceProvider, child) {
+                            return AddedCurrency(
+                              currencyData: currency,
+                              onRemove: () =>
+                                  _removeCurrency(currency.currencyCode),
+                              isPrimary:
+                                  currency.currencyCode ==
+                                  userChoiceProvider.primaryCurrency,
+                            );
+                          },
                         ),
-                      ).toList(),
-                      
+                      ),
+
                       SizedBox(height: 20.0),
                     ],
                   ),
                 ),
               ),
-              
+
               // Add currency popup
-              if (isPopupOpen)
-                _buildAddCurrencyPopup(),
+              if (isPopupOpen) _buildAddCurrencyPopup(),
             ],
           );
         },
@@ -184,20 +200,18 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 SizedBox(width: 40),
-                Text(
-                  'Add Currency',
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.onPrimary,
+                Flexible(
+                  child: Text(
+                    'Add Currency',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w500,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
                   ),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: Colors.red,
-                    size: 21,
-                  ),
+                  icon: Icon(Icons.close, color: Colors.red, size: 21),
                   onPressed: () {
                     setState(() {
                       isPopupOpen = false;
@@ -208,120 +222,131 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
               ],
             ),
             SizedBox(height: 20.0),
-            
+
             // Currency Dropdown
             Consumer2<CurrencyProvider, MyCurrenciesProvider>(
-              builder: (context, currencyProvider, myCurrenciesProvider, child) {
-                if (currencyProvider.countries.isEmpty) {
-                  return Container(
-                    height: 60,
-                    child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          SizedBox(width: 12),
-                          Text('Loading currencies...'),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                // Filter out already added currencies
-                final availableCurrencies = currencyProvider.countries.where(
-                  (country) => !myCurrenciesProvider.isCurrencyAdded(country.currencyCode)
-                ).toList();
-
-                if (availableCurrencies.isEmpty) {
-                  return Container(
-                    height: 60,
-                    child: Center(
-                      child: Text(
-                        'All available currencies have been added!',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
-                return DropDownCurrency(
-                  countries: availableCurrencies,
-                  selectedCurrencyCode: selectedCurrencyCode.isEmpty 
-                      ? availableCurrencies.first.currencyCode 
-                      : selectedCurrencyCode,
-                  label: "Select Currency to Add",
-                  onChanged: (currencyCode) {
-                    setState(() {
-                      selectedCurrencyCode = currencyCode;
-                    });
-                  },
-                );
-              },
-            ),
-            
-            SizedBox(height: 30.0),
-            
-            // Add button
-            Consumer2<CurrencyProvider, MyCurrenciesProvider>(
-              builder: (context, currencyProvider, myCurrenciesProvider, child) {
-                final isAddingCurrency = myCurrenciesProvider.isLoading;
-                final canAdd = selectedCurrencyCode.isNotEmpty && 
-                              currencyProvider.countries.isNotEmpty &&
-                              !isAddingCurrency;
-
-                return SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: canAdd ? () => _addCurrency() : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                    ),
-                    child: isAddingCurrency
-                        ? Row(
+              builder:
+                  (context, currencyProvider, myCurrenciesProvider, child) {
+                    if (currencyProvider.countries.isEmpty) {
+                      return SizedBox(
+                        height: 60,
+                        child: Center(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
-                                  color: Colors.white,
                                   strokeWidth: 2,
                                 ),
                               ),
                               SizedBox(width: 12),
-                              Text(
-                                'Adding Currency...',
+                              Text('Loading currencies...'),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    // Filter out already added currencies
+                    final availableCurrencies = currencyProvider.countries
+                        .where(
+                          (country) => !myCurrenciesProvider.isCurrencyAdded(
+                            country.currencyCode,
+                          ),
+                        )
+                        .toList();
+
+                    if (availableCurrencies.isEmpty) {
+                      return SizedBox(
+                        height: 60,
+                        child: Center(
+                          child: Text(
+                            'All available currencies have been added!',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    return DropDownCurrency(
+                      countries: availableCurrencies,
+                      selectedCurrencyCode: selectedCurrencyCode.isEmpty
+                          ? availableCurrencies.first.currencyCode
+                          : selectedCurrencyCode,
+                      label: "Select Currency to Add",
+                      onChanged: (currencyCode) {
+                        setState(() {
+                          selectedCurrencyCode = currencyCode;
+                        });
+                      },
+                    );
+                  },
+            ),
+
+            SizedBox(height: 30.0),
+
+            // Add button
+            Consumer2<CurrencyProvider, MyCurrenciesProvider>(
+              builder:
+                  (context, currencyProvider, myCurrenciesProvider, child) {
+                    final isAddingCurrency = myCurrenciesProvider.isLoading;
+                    final canAdd =
+                        selectedCurrencyCode.isNotEmpty &&
+                        currencyProvider.countries.isNotEmpty &&
+                        !isAddingCurrency;
+
+                    return SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: canAdd ? () => _addCurrency() : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10.0),
+                          ),
+                        ),
+                        child: isAddingCurrency
+                            ? Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  SizedBox(width: 12),
+                                  Text(
+                                    'Adding Currency...',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                'Add Currency',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ],
-                          )
-                        : Text(
-                            'Add Currency',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                  ),
-                );
-              },
+                      ),
+                    );
+                  },
             ),
           ],
         ),
@@ -332,8 +357,14 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
   Future<void> _addCurrency() async {
     if (selectedCurrencyCode.isEmpty) return;
 
-    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
-    final myCurrenciesProvider = Provider.of<MyCurrenciesProvider>(context, listen: false);
+    final currencyProvider = Provider.of<CurrencyProvider>(
+      context,
+      listen: false,
+    );
+    final myCurrenciesProvider = Provider.of<MyCurrenciesProvider>(
+      context,
+      listen: false,
+    );
 
     // Find the selected country
     final selectedCountry = currencyProvider.countries.firstWhere(
@@ -341,15 +372,16 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
     );
 
     // Add the currency
-    final success = await myCurrenciesProvider.addCurrencyFromCountry(selectedCountry);
+    final success = await myCurrenciesProvider.addCurrencyFromCountry(
+      selectedCountry,
+    );
 
-    if (success) {
+    if (success && mounted) {
       // Close popup and show success message
       setState(() {
         isPopupOpen = false;
         selectedCurrencyCode = '';
       });
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -369,7 +401,9 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Remove Currency'),
-        content: Text('Are you sure you want to remove this currency from your collection?'),
+        content: Text(
+          'Are you sure you want to remove this currency from your collection?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -385,15 +419,30 @@ class _MyCurrenciesScreenState extends State<MyCurrenciesScreen> {
     );
 
     if (shouldRemove == true) {
-      final myCurrenciesProvider = Provider.of<MyCurrenciesProvider>(context, listen: false);
-      final success = await myCurrenciesProvider.removeCurrency(currencyCode);
+      if (!mounted) return; // Check if widget is still mounted
 
-      if (success) {
+      final myCurrenciesProvider = Provider.of<MyCurrenciesProvider>(
+        context,
+        listen: false,
+      );
+      final userChoiceProvider = Provider.of<UserChoiceProvider>(
+        context,
+        listen: false,
+      );
+      final success = await myCurrenciesProvider.removeCurrency(
+        currencyCode,
+        primaryCurrencyCode: userChoiceProvider.primaryCurrency,
+      );
+
+      if (success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Currency removed successfully!',
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+              'Currency removed successfully.',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
             ),
             backgroundColor: Colors.orange,
             duration: Duration(seconds: 2),
@@ -409,10 +458,12 @@ class AddedCurrency extends StatelessWidget {
     super.key,
     required this.currencyData,
     required this.onRemove,
+    this.isPrimary = false,
   });
-  
+
   final CurrencyData currencyData;
   final VoidCallback onRemove;
+  final bool isPrimary;
 
   @override
   Widget build(BuildContext context) {
@@ -440,35 +491,42 @@ class AddedCurrency extends StatelessWidget {
             children: [
               // Country flag or code
               SizedBox(
-                width: 30,
-                height: 30,
+                width: 25,
+                height: 25,
                 child: currencyData.flag.isNotEmpty
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: Image.network(
                           currencyData.flag,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary.withAlpha(30),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Center(
-                              child: Text(
-                                currencyData.currencyCode.substring(0, 2),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Theme.of(context).colorScheme.primary,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withAlpha(30),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    currencyData.currencyCode.substring(0, 2),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
                         ),
                       )
                     : Container(
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary.withAlpha(30),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withAlpha(30),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Center(
@@ -488,18 +546,22 @@ class AddedCurrency extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    currencyData.currencyName,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      color: Theme.of(context).colorScheme.onPrimary,
+                  SizedBox(
+                    width: 0.40 * MediaQuery.of(context).size.width,
+                    child: Text(
+                      currencyData.currencyName,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(
                     '${currencyData.currencyCode} ● ${currencyData.currencySymbol}',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: FontWeight.w400,
                       color: Theme.of(
                         context,
@@ -510,28 +572,35 @@ class AddedCurrency extends StatelessWidget {
               ),
             ],
           ),
-          Row(
-            children: [
-              Text(
-                currencyData.currentRate?.toStringAsFixed(4) ?? 'N/A',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: _getRateColor(context, currencyData.currentRate),
+          Container(
+            constraints: BoxConstraints(maxWidth: 120),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  currencyData.currentRate?.toStringAsFixed(2) ?? 'N/A',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: _getRateColor(context, currencyData.currentRate),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-              SizedBox(width: 8),
-              IconButton(
-                onPressed: onRemove,
-                icon: Icon(
-                  Icons.delete_outline,
-                  color: Colors.red,
-                  size: 20,
+                SizedBox(width: 3),
+                IconButton(
+                  onPressed: isPrimary ? null : onRemove,
+                  icon: Icon(
+                    isPrimary ? Icons.star : Icons.delete_outline,
+                    color: isPrimary
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.red,
+                    size: 18,
+                  ),
+                  constraints: BoxConstraints(minWidth: 30, minHeight: 30),
+                  padding: EdgeInsets.zero,
                 ),
-                constraints: BoxConstraints(minWidth: 30, minHeight: 30),
-                padding: EdgeInsets.zero,
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -540,7 +609,7 @@ class AddedCurrency extends StatelessWidget {
 
   Color _getRateColor(BuildContext context, double? rate) {
     if (rate == null) return Theme.of(context).colorScheme.onPrimary;
-    
+
     if (rate == 1.0) {
       return Theme.of(context).colorScheme.primary;
     } else if (rate > 1.0) {
