@@ -34,10 +34,8 @@ Users can add the currencies they want to convert offline and perform:
     <td><img src="assets/screenshots/currency_converter_3.png" width="300"></td>
     <td><img src="assets/screenshots/currency_converter_10.jpg" width="300"></td>
   </tr>
-  
   <tr>
     <td><img src="assets/screenshots/currency_converter_2.png" width="300"></td>
     <td><img src="assets/screenshots/currency_converter_1.jpg" width="300"></td>
   </tr>
- 
 </table>
