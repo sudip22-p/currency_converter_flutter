@@ -1,16 +1,43 @@
-# currency_converter_v2
+# Currency Converter
 
-A new Flutter project.
+Currency Converter is a Flutter app that works **both online and offline**.  
+Users can add the currencies they want to convert offline and perform:
 
-## Getting Started
+- One-to-one currency conversion
+- One-to-many currency conversion
 
-This project is a starting point for a Flutter application.
+## Highlights
 
-A few resources to get you started if this is your first Flutter project:
+- Shared Preferences to store color theme & primary currency conversion mode
+- Google Nav Bar for smooth navigation
+- Provider to manage conversions and offline currencies
+- Hive for storing offline data
+- Paisa for translating currencies
+- REST Countries API for country and currency information
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Screenshots
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+<table>
+  <tr>
+    <td><img src="assets/screenshots/currency_converter_5.jpg" width="300"></td>
+    <td><img src="assets/screenshots/currency_converter_6.jpg" width="300"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/currency_converter_7.jpg" width="300"></td>
+    <td><img src="assets/screenshots/currency_converter_8.jpg" width="300"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/currency_converter_4.jpg" width="300"></td>
+    <td><img src="assets/screenshots/currency_converter_9.jpg" width="300"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/currency_converter_3.png" width="300"></td>
+    <td><img src="assets/screenshots/currency_converter_10.jpg" width="300"></td>
+  </tr>
+  
+  <tr>
+    <td><img src="assets/screenshots/currency_converter_2.png" width="300"></td>
+    <td><img src="assets/screenshots/currency_converter_1.jpg" width="300"></td>
+  </tr>
+ 
+</table>
